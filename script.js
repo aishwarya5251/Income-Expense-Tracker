@@ -1,5 +1,4 @@
 
-// Get HTML elements
 const transactionForm = document.getElementById("transaction-form");
 const descriptionInput = document.getElementById("description");
 const amountInput = document.getElementById("amount");
@@ -11,10 +10,28 @@ const transactionList = document.getElementById("transaction-list");
 const filterInput = document.getElementById("filter");
 const errorMessage = document.getElementById("error-message");
 
-// Store transactions
-let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+const getTodayDate = () => {
+    const today = new Date();
 
-// Currency formatter
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+};
+
+let transactions = [];
+
+try {
+    transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+
+    if (!Array.isArray(transactions)) {
+        transactions = [];
+    }
+} catch (error) {
+    transactions = [];
+}
+
 const formatCurrency = (amount) => {
     return new Intl.NumberFormat("en-IN", {
         style: "currency",
@@ -22,35 +39,25 @@ const formatCurrency = (amount) => {
     }).format(amount);
 };
 
-// Set today's date by default
-dateInput.value = new Date().toISOString().split("T")[0];
+dateInput.value = getTodayDate();
 
-
-// Calculate total income
 const calculateIncome = () => {
     return transactions
         .filter(transaction => transaction.type === "income")
         .reduce((total, transaction) => total + transaction.amount, 0);
 };
 
-
-// Calculate total expenses
 const calculateExpenses = () => {
     return transactions
         .filter(transaction => transaction.type === "expense")
         .reduce((total, transaction) => total + transaction.amount, 0);
 };
 
-
-// Calculate balance
 const calculateBalance = () => {
     return calculateIncome() - calculateExpenses();
 };
 
-
-// Update summary cards
 const showSummary = () => {
-
     document.getElementById("total-income").textContent =
         formatCurrency(calculateIncome());
 
@@ -61,16 +68,11 @@ const showSummary = () => {
         formatCurrency(calculateBalance());
 };
 
-
-// Save transactions in LocalStorage
 const saveTransactions = () => {
     localStorage.setItem("transactions", JSON.stringify(transactions));
 };
 
-
-// Display transactions
 const displayTransactions = () => {
-
     transactionList.replaceChildren();
 
     const selectedFilter = filterInput.value;
@@ -81,8 +83,9 @@ const displayTransactions = () => {
     });
 
     if (filteredTransactions.length === 0) {
-
         const emptyMessage = document.createElement("p");
+
+        emptyMessage.id = "empty-message";
 
         emptyMessage.textContent = transactions.length === 0
             ? "No transactions yet. Add your first transaction!"
@@ -93,7 +96,6 @@ const displayTransactions = () => {
     }
 
     filteredTransactions.forEach(transaction => {
-
         const item = document.createElement("div");
         item.className = "transaction-item";
 
@@ -132,15 +134,15 @@ const displayTransactions = () => {
     });
 };
 
-
-// Add a transaction
-const addTransaction = (
-    description, amount, type, category, date
-) => {
-
-    if (!description.trim() || !Number.isFinite(amount) ||
-        amount <= 0 || !type || !category || !date) {
-
+const addTransaction = (description, amount, type, category, date) => {
+    if (
+        !description.trim() ||
+        !Number.isFinite(amount) ||
+        amount <= 0 ||
+        !["income", "expense"].includes(type) ||
+        !category ||
+        !date
+    ) {
         errorMessage.textContent =
             "Please enter all details correctly.";
 
@@ -148,7 +150,7 @@ const addTransaction = (
     }
 
     const transaction = {
-        id: Date.now(),
+        id: Date.now() + Math.random(),
         description: description.trim(),
         amount,
         type,
@@ -162,15 +164,13 @@ const addTransaction = (
     updateApplication();
 
     errorMessage.textContent = "";
+
     transactionForm.reset();
 
-    dateInput.value = new Date().toISOString().split("T")[0];
+    dateInput.value = getTodayDate();
 };
 
-
-// Delete a transaction
 const deleteTransaction = (id) => {
-
     transactions = transactions.filter(transaction => {
         return transaction.id !== id;
     });
@@ -179,17 +179,12 @@ const deleteTransaction = (id) => {
     updateApplication();
 };
 
-
-// Update the entire application
 const updateApplication = () => {
     showSummary();
     displayTransactions();
 };
 
-
-// Handle form submission
 transactionForm.addEventListener("submit", (event) => {
-
     event.preventDefault();
 
     const description = descriptionInput.value;
@@ -201,10 +196,6 @@ transactionForm.addEventListener("submit", (event) => {
     addTransaction(description, amount, type, category, date);
 });
 
-
-// Handle transaction filtering
 filterInput.addEventListener("change", displayTransactions);
 
-
-// Display saved transactions when page loads
 updateApplication();
